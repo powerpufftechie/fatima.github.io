@@ -27,7 +27,8 @@ button:focus-visible { outline: 3px solid #285741; outline-offset: 3px; }
 @keyframes bloom { 50% { transform: scale(1.18) rotate(-5deg); } }
 @media (prefers-reduced-motion: reduce) { .pop { animation: none; } }
 #message { min-height: 2.8em; display: grid; place-items: center; margin: .65rem 0; }
-#reset { background: transparent; border: 1px solid #849a76; padding: .65rem 1.2rem;
+.controls { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; }
+.controls button { background: transparent; border: 1px solid #849a76; padding: .65rem 1.2rem;
   border-radius: 999px; min-height: 44px; }
 </style>
 </head>
@@ -37,7 +38,10 @@ button:focus-visible { outline: 3px solid #285741; outline-offset: 3px; }
   <p>Tap a patch to plant, sprout, and bloom.</p>
   <div class="garden" role="group" aria-label="Garden patches"></div>
   <p id="message" role="status" aria-atomic="true">Pick any patch to begin.</p>
-  <button id="reset" type="button">Start a new garden</button>
+  <div class="controls">
+    <button id="reset" type="button">Start a new garden</button>
+    <button id="music" type="button" aria-label="Background music" aria-pressed="false">♫ Music off</button>
+  </div>
 </main>
 <script>
 const flowers = [
@@ -89,6 +93,54 @@ document.querySelector('#reset').addEventListener('click', () => {
   });
   message.textContent = 'A fresh garden. Pick any patch.';
   patches[0].focus();
+});
+
+const music = document.querySelector('#music');
+const melody = [60, 67, 72, 76, 74, 67, 69, null, 57, 64, 72, 76, 74, 72, 67, null,
+  53, 60, 69, 72, 76, 72, 69, null, 55, 62, 67, 74, 72, 67, 62, null];
+let audio;
+let timer;
+let step = 0;
+let playing = false;
+
+function playNote() {
+  const pitch = melody[step];
+  step = (step + 1) % melody.length;
+  if (pitch === null) return;
+  const tone = audio.createOscillator();
+  const gain = audio.createGain();
+  const time = audio.currentTime;
+  tone.frequency.value = 440 * 2 ** ((pitch - 69) / 12);
+  gain.gain.setValueAtTime(0, time);
+  gain.gain.linearRampToValueAtTime(0.075, time + 0.08);
+  gain.gain.exponentialRampToValueAtTime(0.001, time + 0.95);
+  tone.connect(gain).connect(audio.destination);
+  tone.start(time);
+  tone.stop(time + 0.96);
+  tone.onended = () => { tone.disconnect(); gain.disconnect(); };
+}
+
+music.addEventListener('click', async () => {
+  music.disabled = true;
+  try {
+    if (playing) {
+      await audio.suspend();
+      clearInterval(timer);
+    } else {
+      const AudioEngine = window.AudioContext || window.webkitAudioContext;
+      audio ??= new AudioEngine();
+      await audio.resume();
+      playNote();
+      timer = setInterval(playNote, 550);
+    }
+    playing = !playing;
+    music.setAttribute('aria-pressed', String(playing));
+    music.textContent = playing ? '♫ Music on' : '♫ Music off';
+  } catch {
+    message.textContent = 'Music is unavailable. You can still play.';
+  } finally {
+    music.disabled = false;
+  }
 });
 </script>
 </body>
