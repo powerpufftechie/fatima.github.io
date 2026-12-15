@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f7f3e8">
+<title>Little Bloom Garden</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; background: radial-gradient(ellipse at top, #fffaf0, #eff0dc);
+  color: #294435; font: 1rem system-ui, sans-serif; min-height: 100vh; }
+main { width: min(100% - 2rem, 42rem); margin: auto; padding: clamp(1.5rem, 5vw, 3rem) 0; text-align: center; }
+h1 { font: 500 clamp(2.4rem, 8vw, 4.5rem)/1 Georgia, serif; letter-spacing: -.05em; margin: 0; }
+p { margin: .75rem 0 1.25rem; }
+.garden { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(.4rem, 2vw, .85rem);
+  background: #e0e8cc; border: 1px solid #c8d4b6; border-radius: 2rem; padding: clamp(.65rem, 3vw, 1.4rem); }
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+button:focus-visible { outline: 3px solid #285741; outline-offset: 3px; }
+.plot { display: grid; place-items: center; aspect-ratio: 1.17; min-height: 62px; padding: 0;
+  border: 1px solid #c3cfab; border-radius: 28%; background: #f0f2df;
+  box-shadow: inset 0 -4px #d9e1c4; }
+.plot[data-stage="1"] { background: #f4ede0; }
+.plot[data-stage="2"] { background: #e7f0dc; }
+.plot[data-stage="3"] { background: var(--wash); }
+.art { font-size: clamp(1.8rem, 8vw, 3.7rem); line-height: 1; }
+.pop { animation: bloom .38s ease-out; }
+@keyframes bloom { 50% { transform: scale(1.18) rotate(-5deg); } }
+@media (prefers-reduced-motion: reduce) { .pop { animation: none; } }
+#message { min-height: 2.8em; display: grid; place-items: center; margin: .65rem 0; }
+#reset { background: transparent; border: 1px solid #849a76; padding: .65rem 1.2rem;
+  border-radius: 999px; min-height: 44px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Little Bloom Garden</h1>
+  <p>Tap a patch to plant, sprout, and bloom.</p>
+  <div class="garden" role="group" aria-label="Garden patches"></div>
+  <p id="message" role="status" aria-atomic="true">Pick any patch to begin.</p>
+  <button id="reset" type="button">Start a new garden</button>
+</main>
+<script>
+const flowers = [
+  ['🌸', 'pink blossom', '#fae4e8'], ['🌻', 'sunflower', '#faf0c9'],
+  ['🌷', 'tulip', '#f5e3ed'], ['🌼', 'daisy', '#fff4d9'],
+  ['🪻', 'hyacinth', '#ebe2f6'], ['🌺', 'hibiscus', '#fae0d8'],
+  ['🌷', 'tulip', '#f5e3ed'], ['🌸', 'pink blossom', '#fae4e8'],
+  ['🌻', 'sunflower', '#faf0c9']
+];
+const garden = document.querySelector('.garden');
+const message = document.querySelector('#message');
+
+function drawPatch(patch, index, stage) {
+  const [flower, name] = flowers[index];
+  patch.dataset.stage = String(stage);
+  patch.setAttribute('aria-label', 'Patch ' + (index + 1) + '. ' +
+    ['Plant a seed', 'Water the seed', 'Grow a flower', name + ' in bloom'][stage]);
+  patch.firstChild.textContent = ['🟤', '🫘', '🌱', flower][stage];
+}
+
+const patches = flowers.map(([, name, wash], index) => {
+  const patch = document.createElement('button');
+  patch.className = 'plot';
+  patch.type = 'button';
+  patch.style.setProperty('--wash', wash);
+  const art = document.createElement('span');
+  art.className = 'art';
+  art.setAttribute('aria-hidden', 'true');
+  patch.append(art);
+  drawPatch(patch, index, 0);
+  patch.addEventListener('click', () => {
+    const stage = Math.min(3, Number(patch.dataset.stage) + 1);
+    drawPatch(patch, index, stage);
+    art.classList.remove('pop');
+    void art.offsetWidth;
+    art.classList.add('pop');
+    const full = patches.every(item => item.dataset.stage === '3');
+    message.textContent = full ? 'Your whole garden is blooming!' :
+      ['','A little seed. Tap it again to water it.','A sprout! One more tap to bloom.', 'A ' + name + '! Try another patch.'][stage];
+  });
+  garden.append(patch);
+  return patch;
+});
+
+document.querySelector('#reset').addEventListener('click', () => {
+  patches.forEach((patch, index) => {
+    drawPatch(patch, index, 0);
+    patch.firstChild.classList.remove('pop');
+  });
+  message.textContent = 'A fresh garden. Pick any patch.';
+  patches[0].focus();
+});
+</script>
+</body>
+</html>
